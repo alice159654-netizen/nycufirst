@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>陽明交大碩士在職專班 課程互動自訂月曆表</title>
+    
+    <!-- Google Fonts for academic premium feel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS for modern adaptive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for academic icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Vue 3 Global Build -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        beige: {
+                            50: '#FAF8F5',
+                            100: '#FAF6EE', // Beautiful main light beige background
+                            200: '#F3EDE0', // Contrast warm beige
+                            300: '#E6DEC9',
+                            400: '#CDBFA3',
+                            500: '#B29F7D',
+                            800: '#4A3E31',
+                            900: '#2F271E',
+                        },
+                        academic: {
+                            gold: '#D4AF37',
+                            navy: '#002B49',
+                            holidayBg: '#FFF1F1', // Warm solid red block for off-days
+                            holidayBorder: '#FCA5A5',
+                            holidayText: '#991B1B',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #FAF6EE;
+            color: #2F271E;
+        }
+        [v-cloak] {
+            display: none !important;
+        }
+        /* Elegant smooth scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAF6EE;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E6DEC9;
+            border-radius: 6px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #CDBFA3;
+        }
+        /* Soft pulsing animation for current simulated day */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 0.4; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+        .animate-pulse-ring {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+        /* Custom styles for print layout */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            .print-full {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased">
+
+<div id="app" class="min-h-screen flex flex-col justify-between" v-cloak>
+    
+    <!-- Top Aesthetic Gradient Stripe -->
+    <div class="h-2.5 bg-gradient-to-r from-amber-700 via-yellow-600 to-amber-900"></div>
+
+    <!-- Header Banner Section -->
+    <header class="no-print bg-[#FAF8F5] border-b border-beige-300 py-6 px-4 md:px-8 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div>
+                <div class="flex flex-wrap items-center gap-3 mb-2">
+                    <span class="bg-amber-800 text-white text-xs font-bold px-3 py-1 rounded-full tracking-wider">
+                        NYCU EMBA 2026 - 2028 (可編輯互動版)
+                    </span>
+                    <span class="text-beige-500 font-semibold text-xs flex items-center gap-1">
+                        <i class="fa-solid fa-calendar-days text-amber-600"></i> 全期學程：2026/06/29 ~ 2028/06/30
+                    </span>
+                </div>
+                <h1 class="text-2xl md:text-3xl font-black text-beige-900 tracking-tight flex items-center gap-2">
+                    🎓 國立陽明交通大學 碩士在職專班自訂互動月曆
+                </h1>
+                <p class="text-beige-500 text-xs md:text-sm mt-1">
+                    您可以隨心所欲調整排課、修改日期、停課、加開班次、新增科目，並支援檔案匯入導出，完全掌握兩年修課時程！
+                </p>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-3">
+                <!-- Academic Credits Meter -->
+                <div class="bg-white border border-beige-200 rounded-2xl p-3 shadow-xs flex items-center gap-3">
+                    <div class="p-2 bg-amber-50 rounded-xl text-xl">📚</div>
+                    <div>
+                        <div class="text-[10px] text-beige-500 font-bold uppercase">畢業學分統計</div>
+                        <div class="text-base font-extrabold text-beige-800">
+                            {{ totalCredits }} <span class="text-xs text-beige-400 font-normal">學分 ({{ electiveAndCoreCoursesCount }}門)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Print & Reset buttons -->
+                <div class="flex flex-wrap gap-2">
+                    <button @click="showImportExportModal = true" class="bg-beige-200 hover:bg-beige-300 text-beige-800 font-bold text-xs px-4 py-3 rounded-xl transition duration-150 flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-import"></i> 備份/匯入
+                    </button>
+                    <button @click="resetToDefaultData" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs px-4 py-3 rounded-xl transition duration-150 flex items-center gap-1.5" title="還原成陽明交大初始排課資料">
+                        <i class="fa-solid fa-arrow-rotate-left"></i> 預設重設
+                    </button>
+                    <button @click="triggerPrint" class="bg-beige-800 hover:bg-beige-900 text-white font-bold text-xs md:text-sm px-4 py-3 rounded-xl transition duration-150 flex items-center gap-2 shadow-md">
+                        <i class="fa-solid fa-print"></i> 列印課表
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- SIDEBAR CONTROLS (Col span 4) -->
+        <section class="no-print lg:col-span-4 flex flex-col gap-6">
+            
+            <!-- TIME PROGRESSION SIMULATOR -->
+            <div class="bg-white border border-beige-300 rounded-2xl p-5 shadow-sm">
+                <h3 class="text-xs font-black text-beige-900 uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-timeline text-amber-700"></i> 時間軸推進模擬器
+                </h3>
+                <p class="text-xs text-beige-500 mb-4 leading-relaxed">
+                    拖動滑桿可模擬自 2026/06 到 2028/06 任何一天的學習進度，右側月曆會自動跟隨並高亮顯示：
+                </p>
+                
+                <input type="range" 
+                       :min="minSimTimestamp" 
+                       :max="maxSimTimestamp" 
+                       v-model="simulatedTimestamp" 
+                       @input="onSimulateSlider"
+                       class="w-full h-2 bg-beige-200 rounded-lg appearance-none cursor-pointer accent-amber-800 mb-3 focus:outline-none">
+                
+                <div class="flex justify-between text-[10px] text-beige-400 font-extrabold mb-4">
+                    <span>2026/06/01</span>
+                    <span>2027/07/01</span>
+                    <span>2028/06/30</span>
+                </div>
+
+                <div class="bg-beige-50 border border-beige-200 rounded-xl p-3.5 text-xs space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-beige-500 font-bold">模擬日期：</span>
+                        <span class="text-amber-800 font-black text-sm">{{ formatDateString(simulatedDate) }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-beige-500 font-bold">當前學期：</span>
+                        <span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md font-bold text-[11px]">{{ currentSemesterName }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CURRICULUM OVERVIEW & EDITOR ACTIONS -->
+            <div class="bg-white border border-beige-300 rounded-2xl p-5 shadow-sm flex flex-col">
+                <div class="flex items-center justify-between mb-4 border-b border-beige-100 pb-3">
+                    <h3 class="text-xs font-black text-beige-900 uppercase tracking-widest flex items-center gap-2">
+                        <i class="fa-solid fa-book-open text-amber-700"></i> 課程清單與快速自訂
+                    </h3>
+                    <div class="flex gap-2">
+                        <button @click="openCourseModal(null)" class="text-[11px] bg-amber-800 hover:bg-amber-900 text-white font-black px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition">
+                            <i class="fa-solid fa-plus text-[9px]"></i> 新增科目
+                        </button>
+                    </div>
+                </div>
+                
+                <p class="text-xs text-beige-500 mb-4 leading-relaxed">
+                    點擊下方課程可<b>在右側月曆高亮顯示</b>。點擊課程卡片右側的 <i class="fa-solid fa-pencil"></i> 可隨時修改課程屬性、上課日與修課期間。
+                </p>
+
+                <!-- Scrollable Course Selector Grouped by Semesters -->
+                <div class="space-y-4 overflow-y-auto max-h-[460px] pr-2">
+                    
+                    <div v-for="sem in semestersData" :key="sem.id" class="space-y-2">
+                        <div class="text-[11px] font-black text-beige-500 uppercase tracking-widest flex items-center justify-between bg-beige-50/50 p-1.5 rounded">
+                            <span>{{ sem.name }}</span>
+                            <span class="text-[9px] bg-beige-200 text-beige-700 px-2 py-0.5 rounded-md font-bold">{{ sem.periodText }}</span>
+                        </div>
+                        
+                        <div v-for="course in sem.courses" 
+                             :key="course.id" 
+                             :class="['p-3 rounded-xl border text-left transition duration-200 cursor-pointer flex items-center justify-between group relative',
+                                      highlightedCourseId === course.id ? 'border-amber-800 bg-amber-50/70 ring-2 ring-amber-800/10' : 'border-beige-200 hover:border-beige-400 bg-beige-50/20']">
+                            
+                            <div class="flex items-center gap-3 w-full mr-2" @click="toggleCourseHighlight(course.id)">
+                                <span class="text-2xl flex-shrink-0 select-none">{{ course.emoji }}</span>
+                                <div class="truncate">
+                                    <h4 class="text-xs font-extrabold text-beige-800 leading-snug truncate">{{ course.name }}</h4>
+                                    <p class="text-[10px] text-beige-400 mt-1 font-bold flex flex-wrap items-center gap-1.5">
+                                        <i class="fa-solid fa-clock text-[8px]"></i>
+                                        <span>每週 {{ course.scheduleDayText }}</span>
+                                        <span v-if="course.extraText" class="text-amber-800 bg-amber-100/60 px-1 py-0.2 rounded text-[9px] font-black">{{ course.extraText }}</span>
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex flex-col items-end gap-1 flex-shrink-0">
+                                <div class="flex items-center gap-1">
+                                    <!-- Edit course button -->
+                                    <button @click.stop="openCourseModal(course)" class="text-beige-400 hover:text-amber-800 p-1 rounded-md hover:bg-beige-100/80 transition" title="編輯此課程">
+                                        <i class="fa-solid fa-pencil text-[11px]"></i>
+                                    </button>
+                                    <button @click.stop="deleteCourse(course.id)" class="text-beige-300 hover:text-rose-600 p-1 rounded-md hover:bg-rose-50 transition" title="刪除此課程">
+                                        <i class="fa-solid fa-trash-can text-[11px]"></i>
+                                    </button>
+                                </div>
+                                <span :class="['text-[9px] font-black px-1.5 py-0.5 rounded-md tracking-wider', getCategoryBadgeClass(course.category)]">
+                                    {{ course.category }}
+                                </span>
+                                <span class="text-[9px] font-black text-beige-700">
+                                    {{ course.credits ? course.credits + '學分' : '先修課' }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div v-if="sem.courses.length === 0" class="text-center py-2 text-[10px] text-beige-400 italic">
+                            此學期尚未添加任何課程
+                        </div>
+                    </div>
+
+                </div>
+                
+                <!-- Quick Legend Explanation -->
+                <div class="border-t border-beige-200 mt-6 pt-4 space-y-2.5 text-xs">
+                    <div class="font-black text-beige-800 text-[11px] uppercase tracking-wider">色彩圖例說明</div>
+                    <div class="grid grid-cols-2 gap-2 text-[10px] font-bold">
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-4 bg-rose-150 border border-rose-300 rounded-md block"></span>
+                            <span class="text-beige-500">見紅就休 (放假/例假)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-4 bg-amber-100 border border-amber-300 rounded-md block"></span>
+                            <span class="text-beige-500">當日有排課 (上課日)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-4 bg-white border border-beige-200 rounded-md block"></span>
+                            <span class="text-beige-500">週間空檔 (無課程)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-4 bg-amber-600 text-white rounded-md block flex items-center justify-center text-[8px] font-extrabold">+</span>
+                            <span class="text-beige-500">自訂修改/加開之排課</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAIN CALENDAR GRID & INTERACTIVE BOARD (Col span 8) -->
+        <section class="lg:col-span-8 flex flex-col gap-6 print-full">
+            
+            <!-- CALENDAR NAV & MONTHLY GRID -->
+            <div class="bg-white border border-beige-300 rounded-2xl p-6 shadow-sm">
+                
+                <!-- Monthly Navigator Header -->
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-beige-200 pb-5">
+                    
+                    <!-- Month arrows -->
+                    <div class="flex items-center gap-3">
+                        <button @click="goToPrevMonth" :disabled="isMinMonth" class="p-2 border border-beige-300 rounded-xl hover:bg-beige-100 disabled:opacity-30 disabled:hover:bg-transparent transition">
+                            <i class="fa-solid fa-chevron-left text-beige-800"></i>
+                        </button>
+                        <h2 class="text-xl font-black text-beige-900 tracking-tight min-w-[140px] text-center">
+                            {{ currentYear }} 年 {{ currentMonth }} 月
+                        </h2>
+                        <button @click="goToNextMonth" :disabled="isMaxMonth" class="p-2 border border-beige-300 rounded-xl hover:bg-beige-100 disabled:opacity-30 disabled:hover:bg-transparent transition">
+                            <i class="fa-solid fa-chevron-right text-beige-800"></i>
+                        </button>
+                    </div>
+
+                    <!-- Fast Selectors and Mode Switcher -->
+                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                        <select v-model="selectedYearMonth" @change="onMonthSelectorChange" class="bg-beige-50 border border-beige-300 text-beige-800 text-xs font-black rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-amber-800/20">
+                            <option v-for="opt in monthSelectOptions" :value="opt.value">{{ opt.label }}</option>
+                        </select>
+
+                        <!-- View Selector Tabs -->
+                        <div class="bg-beige-100 p-1 rounded-xl flex gap-1 border border-beige-200">
+                            <button @click="calendarViewMode = 'month'" :class="['px-3 py-1.5 text-xs font-black rounded-lg transition', calendarViewMode === 'month' ? 'bg-white text-beige-800 shadow-xs' : 'text-beige-400 hover:text-beige-700']">
+                                月曆檢視
+                            </button>
+                            <button @click="calendarViewMode = 'list'" :class="['px-3 py-1.5 text-xs font-black rounded-lg transition', calendarViewMode === 'list' ? 'bg-white text-beige-800 shadow-xs' : 'text-beige-400 hover:text-beige-700']">
+                                課表清單
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MONTH VIEW GRID -->
+                <div v-show="calendarViewMode === 'month'" class="mt-6">
+                    
+                    <!-- Weekday Headers -->
+                    <div class="grid grid-cols-7 gap-1 md:gap-2 mb-3 text-center font-bold text-xs uppercase tracking-wider">
+                        <div class="text-rose-600 py-1 bg-rose-50/40 rounded">日</div>
+                        <div class="text-beige-500 py-1">一</div>
+                        <div class="text-beige-500 py-1">二</div>
+                        <div class="text-beige-500 py-1">三</div>
+                        <div class="text-beige-500 py-1">四</div>
+                        <div class="text-beige-500 py-1">五</div>
+                        <div class="text-indigo-600 py-1 bg-indigo-50/40 rounded">六</div>
+                    </div>
+
+                    <!-- Monthly Day Cells Grid -->
+                    <div class="grid grid-cols-7 gap-1.5 md:gap-2.5">
+                        
+                        <!-- Preceding Blank Days for offset -->
+                        <div v-for="blank in leadingEmptyDays" :key="'blank-'+blank" class="aspect-square bg-beige-50/10 border border-beige-200/20 rounded-xl"></div>
+                        
+                        <!-- Day Block Cells -->
+                        <div v-for="day in daysInMonth" 
+                             :key="day.dateStr" 
+                             @click="onSelectDay(day)"
+                             :class="['aspect-square rounded-xl border p-1 md:p-2 flex flex-col justify-between transition-all relative overflow-hidden group cursor-pointer',
+                                      getDayCellClass(day)]">
+                            
+                            <!-- Top Info Row inside cell -->
+                            <div class="flex items-center justify-between w-full">
+                                <span :class="['text-xs md:text-sm font-black', 
+                                               day.isToday ? 'bg-amber-800 text-white rounded-full w-5 h-5 flex items-center justify-center animate-pulse-ring' : '',
+                                               day.isHoliday ? 'text-rose-700 font-extrabold' : 'text-beige-800']">
+                                    {{ day.dayNum }}
+                                </span>
+                                
+                                <!-- Custom modified icon -->
+                                <span v-if="dayOverrides[day.dateStr]" class="text-[9px] bg-amber-600 text-white px-1 rounded font-bold" title="此日含有手動修改">
+                                    改
+                                </span>
+                                
+                                <!-- Holiday Small Tag Badge -->
+                                <span v-if="day.holidayName" class="text-[8px] md:text-[9px] font-black bg-rose-200 text-rose-800 px-1 py-0.2 rounded-md truncate max-w-[48px]" :title="day.holidayName">
+                                    {{ day.holidayName }}
+                                </span>
+                            </div>
+
+                            <!-- Course Row Display -->
+                            <div class="flex-grow flex flex-col justify-end mt-1 md:mt-1.5">
+                                <div v-if="day.courses.length > 0" class="space-y-1">
+                                    <div v-for="c in day.courses" 
+                                         :key="c.id"
+                                         :class="['px-1 md:px-1.5 py-0.5 rounded text-[9px] md:text-[10px] font-black truncate flex items-center gap-1 transition',
+                                                  isCourseHighlighted(c.id) ? 'bg-amber-800 text-white scale-105 shadow-sm' : 'bg-amber-100 text-amber-900 border border-amber-200']">
+                                        <span class="flex-shrink-0 select-none">{{ c.emoji }}</span>
+                                        <span class="hidden md:inline truncate">{{ c.name }}</span>
+                                    </div>
+                                </div>
+                                <div v-else-if="day.isHoliday" class="text-center py-0.5 opacity-50">
+                                    <span class="text-[9px] md:text-[10px] text-rose-700 font-bold tracking-wider">放假</span>
+                                </div>
+                            </div>
+
+                            <!-- Interactive Hover Ring Overlay -->
+                            <div class="absolute inset-0 bg-amber-800/5 opacity-0 group-hover:opacity-100 pointer-events-none transition duration-150"></div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- LIST VIEW TABLE -->
+                <div v-show="calendarViewMode === 'list'" class="mt-6">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs md:text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b border-beige-300 text-beige-500 font-bold uppercase tracking-wider text-[11px]">
+                                    <th class="py-3 px-4">上課日期</th>
+                                    <th class="py-3 px-4">星期</th>
+                                    <th class="py-3 px-4">行事曆狀態</th>
+                                    <th class="py-3 px-4">上課內容</th>
+                                    <th class="py-3 px-4">課程學分</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="day in daysInMonth" 
+                                    :key="'list-'+day.dateStr" 
+                                    @click="onSelectDay(day)"
+                                    :class="['border-b border-beige-200 hover:bg-beige-50/80 transition cursor-pointer',
+                                             day.isHoliday ? 'bg-rose-50/20' : '']">
+                                    <td class="py-3 px-4 font-black text-beige-800">{{ day.dateStr }}</td>
+                                    <td class="py-3 px-4 text-xs font-black" :class="day.isWeekend ? 'text-rose-600' : 'text-beige-500'">
+                                        星期{{ getDayOfWeekString(day.dayOfWeek) }}
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <span v-if="day.isHoliday" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-700">
+                                            🟥 放假 ({{ day.holidayName || '例假日' }})
+                                        </span>
+                                        <span v-else-if="day.courses.length > 0" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800">
+                                            ✏️ 正常上課
+                                        </span>
+                                        <span v-else class="text-[11px] text-beige-400 font-medium">週間空檔</span>
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <div v-if="day.courses.length > 0" class="space-y-1">
+                                            <div v-for="c in day.courses" :key="c.id" class="flex items-center gap-1.5 font-bold text-beige-800">
+                                                <span>{{ c.emoji }}</span>
+                                                <span>{{ c.name }}</span>
+                                            </div>
+                                        </div>
+                                        <span v-else-if="day.isHoliday" class="text-rose-600/60 font-bold">休假</span>
+                                        <span v-else class="text-beige-300">—</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-xs">
+                                        <div v-if="day.courses.length > 0" class="space-y-1">
+                                            <div v-for="c in day.courses" :key="c.id" class="flex items-center gap-2">
+                                                <span class="bg-beige-200 text-beige-700 px-1.5 py-0.5 rounded font-black text-[10px]">{{ c.category }}</span>
+                                                <span class="text-beige-600 font-bold">{{ c.credits ? c.credits + ' 學分' : '先修' }}</span>
+                                            </div>
+                                        </div>
+                                        <span v-else>—</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- SELECTED DAY FOCUS DETAILS CARD & DAY OVERRIDE EDITOR -->
+            <div class="bg-white border border-beige-300 rounded-2xl p-5 shadow-sm">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4 border-b border-beige-100 pb-3">
+                    <h3 class="text-xs font-black text-beige-900 uppercase tracking-widest flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-amber-700"></i> 單日客製化與詳細資訊
+                    </h3>
+                    
+                    <!-- Quick Actions on Day -->
+                    <div v-if="selectedDay" class="flex flex-wrap gap-1">
+                        <button @click="toggleDayHolidayState" class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-[10px] px-2.5 py-1.5 rounded-lg transition">
+                            <i class="fa-solid fa-plane-arrival"></i> {{ selectedDay.isHoliday ? '改為工作上課日' : '設為停課放假' }}
+                        </button>
+                        <button @click="openQuickAddClassToDay" class="bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 font-bold text-[10px] px-2.5 py-1.5 rounded-lg transition">
+                            <i class="fa-solid fa-circle-plus"></i> 在此日手動加開課
+                        </button>
+                        <button v-if="dayOverrides[selectedDay.dateStr]" @click="clearDayOverride(selectedDay.dateStr)" class="bg-beige-200 hover:bg-beige-300 text-beige-750 font-bold text-[10px] px-2.5 py-1.5 rounded-lg transition">
+                            <i class="fa-solid fa-trash-can"></i> 清除此日修改
+                        </button>
+                    </div>
+                </div>
+                
+                <div v-if="selectedDay" class="flex flex-col md:flex-row gap-6 items-start">
+                    
+                    <!-- Beautiful Date badge -->
+                    <div class="bg-beige-100 border border-beige-300 rounded-2xl p-5 text-center min-w-[130px] w-full md:w-auto flex-shrink-0">
+                        <div class="text-[10px] text-beige-500 font-black uppercase tracking-wider mb-1">
+                            {{ selectedDay.year }} 年
+                        </div>
+                        <div class="text-4xl font-black text-beige-900 my-1">
+                            {{ selectedDay.month }} / {{ selectedDay.dayNum }}
+                        </div>
+                        <div class="text-xs font-black mt-2" :class="selectedDay.isWeekend ? 'text-rose-600' : 'text-beige-600'">
+                            星期{{ getDayOfWeekString(selectedDay.dayOfWeek) }}
+                        </div>
+                    </div>
+
+                    <!-- Details dynamic text -->
+                    <div class="flex-grow space-y-4 w-full">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span v-if="selectedDay.isHoliday" class="bg-rose-100 text-rose-800 border border-rose-200 px-3 py-1 rounded-lg text-xs font-black">
+                                🟥 停課放假中 ({{ selectedDay.holidayName || '週末例假日' }})
+                            </span>
+                            <span v-else class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-lg text-xs font-black">
+                                🟢 上課日 / 平日工作日
+                            </span>
+                            
+                            <span v-if="selectedDay.courses.length > 0" class="bg-amber-100 text-amber-900 border border-amber-200 px-3 py-1 rounded-lg text-xs font-black">
+                                📚 當日上課科目 (共 {{ selectedDay.courses.length }} 門)
+                            </span>
+                        </div>
+
+                        <!-- Class information list container -->
+                        <div v-if="selectedDay.courses.length > 0" class="space-y-3 pt-1">
+                            <div v-for="course in selectedDay.courses" :key="course.id" class="p-4 bg-beige-50/60 border border-beige-200 rounded-2xl">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-3xl select-none">{{ course.emoji }}</span>
+                                        <div>
+                                            <h4 class="font-black text-beige-900 text-base">{{ course.name }}</h4>
+                                            <p class="text-xs text-beige-400 mt-0.5">預設時程: {{ course.scheduleDayText }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="bg-amber-850 text-white text-[10px] font-black px-2.5 py-1 rounded-md">
+                                            {{ course.category }}
+                                        </span>
+                                        <!-- Remove specific class on this day only -->
+                                        <button @click="removeCourseFromSpecificDay(selectedDay.dateStr, course.id)" class="text-[10px] bg-rose-50 hover:bg-rose-100 text-rose-700 px-2 py-1 rounded border border-rose-200 transition" title="僅在今天取消此節課程">
+                                            僅今天停上
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-else class="text-xs md:text-sm text-beige-500 py-3 italic font-bold">
+                            當天無安排課程。{{ selectedDay.isHoliday ? '屬於休假時間，好好放鬆吧！' : '週間空檔，適合工作、論文撰寫與自主溫習。' }}
+                        </div>
+                    </div>
+                </div>
+
+                <div v-else class="text-center py-10 text-beige-400 text-xs font-bold">
+                    <i class="fa-solid fa-hand-pointer text-2xl mb-3 block text-amber-700"></i>
+                    點擊月曆上的任意日期，即可在此快速設為「放假/上課」或加開特殊單日課程。
+                </div>
+            </div>
+
+            <!-- SEMESTER TIMETABLE SNEAK PEEK (TABS) -->
+            <div class="bg-white border border-beige-300 rounded-2xl p-5 shadow-sm no-print">
+                <h3 class="text-xs font-black text-beige-900 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-table-cells text-amber-700"></i> 每學期「一週課表」快速一覽
+                </h3>
+
+                <!-- Timetable semester tabs buttons -->
+                <div class="flex flex-wrap border-b border-beige-200 mb-5 gap-1">
+                    <button v-for="sem in semestersData" 
+                            :key="sem.id" 
+                            @click="activeTimetableTab = sem.id"
+                            :class="['px-3.5 py-2 text-xs font-black border-b-2 transition duration-200',
+                                     activeTimetableTab === sem.id ? 'border-amber-800 text-amber-800' : 'border-transparent text-beige-400 hover:text-beige-600']">
+                        {{ sem.name }}
+                    </button>
+                </div>
+
+                <!-- Timetable weekly grid map -->
+                <div class="grid grid-cols-1 sm:grid-cols-7 gap-2">
+                    <div v-for="dayIndex in [1, 2, 3, 4, 5, 6, 7]" :key="dayIndex" class="bg-beige-50/40 border border-beige-200 rounded-2xl p-3 flex flex-col min-h-[120px]">
+                        <div class="text-xs font-black border-b border-beige-200 pb-2 mb-2 flex justify-between items-center" 
+                             :class="dayIndex >= 6 ? 'text-rose-600' : 'text-beige-800'">
+                            <span>週{{ getDayOfWeekString(dayIndex) }}</span>
+                            <span v-if="dayIndex >= 6" class="text-[9px] bg-rose-100 text-rose-700 px-1.5 py-0.2 rounded font-black">休</span>
+                        </div>
+                        
+                        <!-- Filtering matched classes for this week day in active tab -->
+                        <div class="flex-grow flex flex-col gap-2">
+                            <div v-for="c in getCoursesForSemesterAndDay(activeTimetableTab, dayIndex)" 
+                                 :key="c.id" 
+                                 class="bg-amber-100/60 border border-amber-200 rounded-xl p-2 text-[10px] font-black text-amber-900 flex flex-col justify-between">
+                                <div class="flex items-center gap-1">
+                                    <span>{{ c.emoji }}</span>
+                                    <span class="truncate">{{ c.name }}</span>
+                                </div>
+                                <div class="flex justify-between items-center mt-1.5 text-[8px] font-bold text-beige-500">
+                                    <span>{{ c.category }}</span>
+                                    <span class="font-extrabold">{{ c.credits ? c.credits + '學分' : '先修' }}</span>
+                                </div>
+                            </div>
+                            <div v-if="getCoursesForSemesterAndDay(activeTimetableTab, dayIndex).length === 0" class="flex-grow flex items-center justify-center text-[10px] text-beige-300 italic py-5 select-none">
+                                無排課
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CREDITS STRUCTURE AND ANALYSIS -->
+            <div class="bg-white border border-beige-300 rounded-2xl p-6 shadow-sm">
+                <h3 class="text-xs font-black text-beige-900 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-pie text-amber-700"></i> 學術修讀學分結構分析
+                </h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Column 1: Core Required Credits -->
+                    <div class="bg-amber-50/50 p-4 rounded-2xl border border-amber-200 space-y-1.5">
+                        <div class="text-[10px] text-amber-800 font-black uppercase tracking-wider">核心必修學分 (Core)</div>
+                        <div class="text-2xl font-black text-beige-900">{{ coreCreditsCount }} <span class="text-xs text-beige-500 font-bold">學分</span></div>
+                        <p class="text-[11px] text-beige-500 font-bold leading-relaxed">包含營運管理、策略管理、企業經營講座、資訊管理、組織行為、行銷管理與財務管理。</p>
+                    </div>
+
+                    <!-- Column 2: Electives Credits -->
+                    <div class="bg-beige-50 p-4 rounded-2xl border border-beige-300 space-y-1.5">
+                        <div class="text-[10px] text-beige-700 font-black uppercase tracking-wider">選選修學分 (Electives)</div>
+                        <div class="text-2xl font-black text-beige-900">{{ electiveCreditsCount }} <span class="text-xs text-beige-500 font-bold">學分</span></div>
+                        <p class="text-[11px] text-beige-500 font-bold leading-relaxed">包含社會科學研究方法、創新與科技、消費者行為、整合行銷、財報分析、自我領導與外系選修。</p>
+                    </div>
+
+                    <!-- Column 3: Prerequisite Modules -->
+                    <div class="bg-indigo-50/40 p-4 rounded-2xl border border-indigo-150 space-y-1.5">
+                        <div class="text-[10px] text-indigo-750 font-black uppercase tracking-wider">基礎先修課 (Prerequisites)</div>
+                        <div class="text-2xl font-black text-indigo-900">{{ prerequisiteCount }} <span class="text-xs text-indigo-500 font-bold">門免學分</span></div>
+                        <p class="text-[11px] text-beige-500 font-bold leading-relaxed">會計學、經濟學、管理學、統計學。為在職經理人補強商業底蘊基礎。</p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- 1. COURSE EDITOR MODAL -->
+    <div v-if="showCourseModal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white border border-beige-300 rounded-2xl p-6 max-w-md w-full shadow-xl my-8">
+            <h3 class="text-lg font-black text-beige-900 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-pen-to-square text-amber-700"></i> {{ editingCourseId ? '修改課程設定' : '新增自訂課程' }}
+            </h3>
+            
+            <form @submit.prevent="saveCourseForm" class="space-y-4 text-xs">
+                <!-- Name -->
+                <div>
+                    <label class="block font-bold text-beige-800 mb-1">課程名稱</label>
+                    <input type="text" v-model="courseForm.name" required class="w-full bg-beige-50 border border-beige-300 rounded-xl px-3 py-2 text-beige-900 font-bold outline-none focus:ring-2 focus:ring-amber-800/20">
+                </div>
+
+                <!-- Emoji and Category -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-beige-800 mb-1">圖示 Emoji (單個)</label>
+                        <input type="text" v-model="courseForm.emoji" required class="w-full bg-beige-50 border border-beige-300 rounded-xl px-3 py-2 text-center text-xl outline-none focus:ring-2 focus:ring-amber-800/20">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-beige-800 mb-1">類別</label>
+                        <select v-model="courseForm.category" class="w-full bg-beige-50 border border-beige-300 rounded-xl px-3 py-2 text-beige-800 font-bold outline-none focus:ring-2 focus:ring-amber-800/20">
+                            <option value="必修">必修</option>
+                            <option value="選修">選修</option>
+                            <option value="必選修">必選修</option>
+                            <option value="先修">先修</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Credits & Semester selection -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-beige-800 mb-1">學分數 (先修不填)</label>
+                        <input type="number" v-model.number="courseForm.credits" min="0" max="10" class="w-full bg-beige-50 border border-beige-300 rounded-xl px-3 py-2 text-beige-900 font-bold outline-none focus:ring-2 focus:ring-amber-800/20">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-beige-800 mb-1">修課學期</label>
+                        <select v-model="courseForm.semesterId" class="w-full bg-beige-50 border border-beige-300 rounded-xl px-3 py-2 text-beige-800 font-bold outline-none focus:ring-2 focus:ring-amber-800/20">
+                            <option value="summer_26">2026 暑期</option>
+                            <option value="fall_26">115學年 上 (碩一上)</option>
+                            <option value="spring_27">115學年 下 (碩一下)</option>
+                            <option value="fall_27">116學年 上 (碩二上)</option>
+                            <option value="spring_28">116學年 下 (碩二下)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Range Period -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-beige-800 mb-1">開課日期</label>
+                        <input type="date" v-model="courseForm.start" required class="w-full bg-beige-50 border border-beige-300 rounded-xl px-3 py-2 text-beige-900 font-bold outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-beige-800 mb-1">結課日期</label>
+                        <input type="date" v-model="courseForm.end" required class="w-full bg-beige-50 border border-beige-300 rounded-xl px-3 py-2 text-beige-900 font-bold outline-none">
+                    </div>
+                </div>
+
+                <!-- Weekly selection -->
+                <div>
+                    <label class="block font-bold text-beige-800 mb-2">上課星期 (可多選，週六/日皆支援)</label>
+                    <div class="flex flex-wrap gap-2">
+                        <label v-for="d in [1,2,3,4,5,6,7]" :key="d" class="flex items-center gap-1.5 bg-beige-50 border border-beige-300 rounded-lg px-2.5 py-1.5 cursor-pointer select-none hover:bg-beige-100">
+                            <input type="checkbox" :value="d" v-model="courseForm.days" class="rounded accent-amber-800">
+                            <span class="font-bold text-beige-800">週{{ getDayOfWeekString(d) }}</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-beige-100 flex justify-end gap-2">
+                    <button type="button" @click="showCourseModal = false" class="bg-beige-100 hover:bg-beige-200 text-beige-800 font-bold px-4 py-2 rounded-xl transition">
+                        取消
+                    </button>
+                    <button type="submit" class="bg-amber-800 hover:bg-amber-900 text-white font-bold px-5 py-2 rounded-xl transition">
+                        確定儲存
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. QUICK DAY ADD CLASS MODAL -->
+    <div v-if="showQuickAddModal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white border border-beige-300 rounded-2xl p-6 max-w-sm w-full shadow-xl">
+            <h3 class="text-md font-black text-beige-900 mb-3">
+                在 {{ selectedDay ? selectedDay.dateStr : '' }} 加開班次
+            </h3>
+            <p class="text-xs text-beige-500 mb-4 leading-relaxed">
+                選擇一門現有學科，僅在「今天」加開或補課一節：
+            </p>
+            
+            <div class="space-y-2 max-h-[200px] overflow-y-auto pr-1">
+                <button v-for="c in coursesList" 
+                        :key="c.id" 
+                        @click="addSpecificDayCourse(c.id)"
+                        class="w-full text-left p-2.5 bg-beige-50 hover:bg-amber-50 border border-beige-200 hover:border-amber-300 rounded-xl flex items-center gap-3 transition">
+                    <span class="text-2xl">{{ c.emoji }}</span>
+                    <div>
+                        <span class="text-xs font-black block text-beige-800">{{ c.name }}</span>
+                        <span class="text-[10px] text-beige-400 font-bold">{{ c.category }} · {{ c.credits || '0' }}學分</span>
+                    </div>
+                </button>
+            </div>
+
+            <div class="mt-5 pt-3 border-t border-beige-100 flex justify-end">
+                <button @click="showQuickAddModal = false" class="bg-beige-100 hover:bg-beige-200 text-beige-800 text-xs font-bold px-4 py-2 rounded-xl transition">
+                    取消
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. IMPORT/EXPORT MODAL -->
+    <div v-if="showImportExportModal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white border border-beige-300 rounded-2xl p-6 max-w-lg w-full shadow-xl">
+            <h3 class="text-lg font-black text-beige-900 mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-file-export text-amber-700"></i> 課表資料備份與還原
+            </h3>
+            <p class="text-xs text-beige-500 mb-4 leading-relaxed">
+                複製下方文字備份課表，或在框內貼上曾導出的 JSON 格式文字，並點擊下方「匯入套用」。
+            </p>
+            
+            <textarea v-model="jsonIOField" class="w-full h-48 bg-beige-50 border border-beige-300 rounded-xl p-3 font-mono text-[10px] text-beige-900 outline-none focus:ring-2 focus:ring-amber-800/20"></textarea>
+
+            <div class="mt-4 flex justify-between gap-2">
+                <button @click="copyJsonToClipboard" class="bg-beige-100 hover:bg-beige-200 text-beige-850 text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-copy"></i> 複製到剪貼簿
+                </button>
+                <div class="flex gap-2">
+                    <button @click="showImportExportModal = false" class="bg-beige-100 hover:bg-beige-200 text-beige-800 text-xs font-bold px-4 py-2.5 rounded-xl transition">
+                        關閉
+                    </button>
+                    <button @click="importJsonData" class="bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition">
+                        匯入套用
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="no-print bg-[#FAF8F5] border-t border-beige-300 py-6 text-center text-xs text-beige-400 mt-12">
+        <div class="max-w-7xl mx-auto px-4 font-bold">
+            <p>國立陽明交通大學 碩士在職專班 (NYCU EMBA)</p>
+            <p class="mt-1 font-semibold text-beige-400">
+                © 2026-2028 自訂課程自適應月曆. 隨意改、隨手調，您的學習計劃由您掌控。
+            </p>
+        </div>
+    </footer>
+
+</div>
+
+<script>
+    // Pure Taiwan public holidays from 2026/06/01 to 2028/06/30
+    const DEFAULT_HOLIDAYS = {
+        // 2026 Holidays
+        "2026-09-25": "中秋連假",
+        "2026-09-26": "中秋連假",
+        "2026-09-27": "中秋節",
+        "2026-10-10": "國慶日",
+        "2026-10-12": "國慶補假",
+        // 2027 Holidays
+        "2027-01-01": "元旦放假",
+        "2027-02-05": "春節除夕",
+        "2027-02-06": "春節初一",
+        "2027-02-07": "春節初二",
+        "2027-02-08": "春節初三",
+        "2027-02-09": "春節補假",
+        "2027-02-10": "春節補假",
+        "2027-02-28": "和平紀念日",
+        "2027-03-01": "和平補假",
+        "2027-04-03": "兒童清明連假",
+        "2027-04-04": "兒童節",
+        "2027-04-05": "清明節",
+        "2027-04-06": "兒童節補假",
+        "2027-05-01": "勞動節",
+        "2027-05-03": "勞動節補假",
+        "2027-06-09": "端午節",
+        "2027-09-15": "中秋節",
+        "2027-10-09": "國慶連假",
+        "2027-10-10": "國慶日",
+        "2027-10-11": "國慶補假",
+        // 2028 Holidays
+        "2028-01-01": "元旦放假",
+        "2028-01-25": "春節除夕",
+        "2028-01-26": "春節初一",
+        "2028-01-27": "春節初二",
+        "2028-01-28": "春節初三",
+        "2028-01-31": "春節補假",
+        "2028-02-01": "春節補假",
+        "2028-02-28": "和平紀念日",
+        "2028-04-03": "清明連假",
+        "2028-04-04": "兒童清明節",
+        "2028-04-05": "清明節",
+        "2028-05-01": "勞動節",
+        "2028-05-28": "端午節",
+        "2028-05-29": "端午補假",
+    };
+
+    // Pristine static curriculum mapping matching previous turns exactly
+    const DEFAULT_COURSES = {
+        // Summer 2026 (6/29 - 8/25)
+        "soc_research": { id: "soc_research", name: "社會科學研究方法", emoji: "📊", category: "必選修", credits: 3, scheduleDayText: "週二、四", days: [2, 4], start: "2026-07-02", end: "2026-08-25", semesterId: "summer_26" },
+        "accounting": { id: "accounting", name: "會計學", emoji: "🧮", category: "先修", credits: null, scheduleDayText: "週一、三、五", days: [1, 3, 5], start: "2026-06-29", end: "2026-08-07", semesterId: "summer_26" },
+        
+        // Fall 2026 (115-1, Sep 1 to Jan 31)
+        "ops_mgmt": { id: "ops_mgmt", name: "營運管理", emoji: "⚙️", category: "必修", credits: 3, scheduleDayText: "週一", days: [1], start: "2026-09-01", end: "2027-01-31", semesterId: "fall_26" },
+        "strat_mgmt": { id: "strat_mgmt", name: "策略管理", emoji: "🎯", category: "必修", credits: 3, scheduleDayText: "週二", days: [2], start: "2026-09-01", end: "2027-01-31", semesterId: "fall_26" },
+        "biz_seminar": { id: "biz_seminar", name: "企業經營講座", emoji: "🎙️", category: "必修", credits: 3, scheduleDayText: "週三", days: [3], start: "2026-09-01", end: "2027-01-31", semesterId: "fall_26" },
+        "economics": { id: "economics", name: "經濟學", emoji: "📈", category: "先修", credits: null, scheduleDayText: "週四", days: [4], start: "2026-09-01", end: "2027-01-31", semesterId: "fall_26" },
+        "mgmt_theory": { id: "mgmt_theory", name: "管理學", emoji: "👔", category: "先修", credits: null, scheduleDayText: "週五", days: [5], start: "2026-09-01", end: "2027-01-31", semesterId: "fall_26" },
+
+        // Spring 2027 (115-2, Feb 1 to Jun 30)
+        "tech_mgmt": { id: "tech_mgmt", name: "創新與科技管理", emoji: "💡", category: "選修", credits: 3, scheduleDayText: "週二", days: [2], start: "2027-02-01", end: "2027-06-30", semesterId: "spring_27" },
+        "consumer_behavior": { id: "consumer_behavior", name: "消費者行為", emoji: "🛍️", category: "選修", credits: 3, scheduleDayText: "週三", days: [3], start: "2027-02-01", end: "2027-06-30", semesterId: "spring_27" },
+        "mis": { id: "mis", name: "資訊管理", emoji: "💻", category: "必修", credits: 3, scheduleDayText: "週四", days: [4], start: "2027-02-01", end: "2027-06-30", semesterId: "spring_27" },
+        "statistics": { id: "statistics", name: "統計學", emoji: "🔢", category: "先修", credits: null, scheduleDayText: "週五", days: [5], start: "2027-02-01", end: "2027-06-30", semesterId: "spring_27" },
+
+        // Fall 2027 (116-1, Sep 1 to Jan 31)
+        "marcom": { id: "marcom", name: "整合行銷溝通", emoji: "📢", category: "選修", credits: 3, scheduleDayText: "週一", days: [1], start: "2027-09-01", end: "2028-01-31", semesterId: "fall_27" },
+        "org_behavior": { id: "org_behavior", name: "組織行為", emoji: "👥", category: "必修", credits: 3, scheduleDayText: "週二", days: [2], start: "2027-09-01", end: "2028-01-31", semesterId: "fall_27" },
+        "marketing_mgmt": { id: "marketing_mgmt", name: "行銷管理", emoji: "🏷️", category: "必修", credits: 3, scheduleDayText: "週三", days: [3], start: "2027-09-01", end: "2028-01-31", semesterId: "fall_27" },
+        "ext_dept": { id: "ext_dept", name: "外系選修", emoji: "🌐", category: "選修", credits: 3, scheduleDayText: "週四", days: [4], start: "2027-09-01", end: "2028-01-31", semesterId: "fall_27" },
+        "fin_mgmt": { 
+            id: "fin_mgmt", 
+            name: "財務管理", 
+            emoji: "💵", 
+            category: "必修", 
+            credits: 3, 
+            scheduleDayText: "週六 (雙週一次)", 
+            days: [6], 
+            extraText: "雙週一次",
+            start: "2027-09-01", 
+            end: "2028-01-31",
+            semesterId: "fall_27",
+            biweeklySaturdays: [
+                "2027-09-11", "2027-09-25", "2027-10-09", "2027-10-23", 
+                "2027-11-06", "2027-11-20", "2027-12-04", "2027-12-18", 
+                "2028-01-08", "2028-01-22"
+            ]
+        },
+
+        // Spring 2028 (116-2, Feb 1 to Jun 30)
+        "financial_analysis": { id: "financial_analysis", name: "財務報表分析", emoji: "📋", category: "選修", credits: 3, scheduleDayText: "週一", days: [1], start: "2028-02-01", end: "2028-06-30", semesterId: "spring_28" },
+        "self_leadership": { id: "self_leadership", name: "自我領導", emoji: "👑", category: "選修", credits: 3, scheduleDayText: "週五", days: [5], start: "2028-02-01", end: "2028-06-30", semesterId: "spring_28" }
+    };
+
+    const { createApp, ref, computed, onMounted, watch } = Vue;
+
+    createApp({
+        setup() {
+            // General Date boundaries (June 2026 to June 2028)
+            const minDate = new Date(2026, 5, 1);
+            const maxDate = new Date(2028, 5, 30);
+
+            const minSimTimestamp = ref(minDate.getTime());
+            const maxSimTimestamp = ref(maxDate.getTime());
+            
+            // Default simulated position on first accounting class
+            const simulatedTimestamp = ref(new Date(2026, 5, 29).getTime());
+
+            // Core Reactive Datastores loaded from LocalStorage if they exist
+            const courses = ref({});
+            const holidays = ref({});
+            
+            // Format of overrides: { "YYYY-MM-DD": { isHoliday: boolean, holidayName: string, forceRemoveCourseIds: [], forceAddCourseIds: [] } }
+            const dayOverrides = ref({});
+
+            const currentYear = ref(2026);
+            const currentMonth = ref(6);
+            const highlightedCourseId = ref(null);
+            const selectedDay = ref(null);
+            const calendarViewMode = ref('month');
+            const activeTimetableTab = ref('summer_26');
+            const selectedYearMonth = ref("2026-06");
+
+            // Modal Controls
+            const showCourseModal = ref(false);
+            const showQuickAddModal = ref(false);
+            const showImportExportModal = ref(false);
+
+            // Form bindings
+            const editingCourseId = ref(null);
+            const courseForm = ref({
+                id: "",
+                name: "",
+                emoji: "📚",
+                category: "選修",
+                credits: 3,
+                start: "",
+                end: "",
+                semesterId: "summer_26",
+                days: []
+            });
+
+            const jsonIOField = ref("");
+
+            const simulatedDate = computed(() => new Date(parseInt(simulatedTimestamp.value)));
+
+            const initData = () => {
+                const cachedCourses = localStorage.getItem('nycu_courses');
+                const cachedHolidays = localStorage.getItem('nycu_holidays');
+                const cachedOverrides = localStorage.getItem('nycu_overrides');
+
+                if (cachedCourses) {
+                    courses.value = JSON.parse(cachedCourses);
+                } else {
+                    courses.value = JSON.parse(JSON.stringify(DEFAULT_COURSES));
+                }
+
+                if (cachedHolidays) {
+                    holidays.value = JSON.parse(cachedHolidays);
+                } else {
+                    holidays.value = JSON.parse(JSON.stringify(DEFAULT_HOLIDAYS));
+                }
+
+                if (cachedOverrides) {
+                    dayOverrides.value = JSON.parse(cachedOverrides);
+                } else {
+                    dayOverrides.value = {};
+                }
+                
+                updateJSONIO();
+            };
+
+            const saveStateToStorage = () => {
+                localStorage.setItem('nycu_courses', JSON.stringify(courses.value));
+                localStorage.setItem('nycu_holidays', JSON.stringify(holidays.value));
+                localStorage.setItem('nycu_overrides', JSON.stringify(dayOverrides.value));
+                updateJSONIO();
+            };
+
+            const resetToDefaultData = () => {
+                if(confirm("您確定要還原所有變更，並回復至陽明交大初始排課設定嗎？這會清除您所有的自訂修改！")) {
+                    courses.value = JSON.parse(JSON.stringify(DEFAULT_COURSES));
+                    holidays.value = JSON.parse(JSON.stringify(DEFAULT_HOLIDAYS));
+                    dayOverrides.value = {};
+                    saveStateToStorage();
+                    location.reload();
+                }
+            };
+
+            // Dynamic course flat list
+            const coursesList = computed(() => Object.values(courses.value));
+
+            // Dynamic semesters aggregator
+            const semestersData = computed(() => {
+                const list = [
+                    { id: "summer_26", name: "2026 暑期學期", periodText: "6月~8月", courses: [] },
+                    { id: "fall_26", name: "115學年 上學期 (碩一上)", periodText: "9月~隔年1月", courses: [] },
+                    { id: "spring_27", name: "115學年 下學期 (碩一下)", periodText: "2月~6月", courses: [] },
+                    { id: "fall_27", name: "116學年 上學期 (碩二上)", periodText: "9月~隔年1月", courses: [] },
+                    { id: "spring_28", name: "116學年 下學期 (碩二下)", periodText: "2月~6月", courses: [] }
+                ];
+                
+                list.forEach(sem => {
+                    sem.courses = coursesList.value.filter(c => c.semesterId === sem.id);
+                });
+
+                return list;
+            });
+
+            const totalCredits = computed(() => {
+                let sum = 0;
+                coursesList.value.forEach(c => {
+                    if (c.credits) sum += parseInt(c.credits);
+                });
+                return sum;
+            });
+
+            const electiveAndCoreCoursesCount = computed(() => {
+                return coursesList.value.filter(c => c.category !== '先修').length;
+            });
+
+            const coreCreditsCount = computed(() => {
+                let sum = 0;
+                coursesList.value.filter(c => c.category === '必修').forEach(c => {
+                    if (c.credits) sum += parseInt(c.credits);
+                });
+                return sum;
+            });
+
+            const electiveCreditsCount = computed(() => {
+                let sum = 0;
+                coursesList.value.filter(c => c.category === '選修' || c.category === '必選修').forEach(c => {
+                    if (c.credits) sum += parseInt(c.credits);
+                });
+                return sum;
+            });
+
+            const prerequisiteCount = computed(() => {
+                return coursesList.value.filter(c => c.category === '先修').length;
+            });
+
+            const currentSemesterName = computed(() => {
+                const sDate = simulatedDate.value;
+                const y = sDate.getFullYear();
+                const m = sDate.getMonth() + 1;
+                
+                if (y === 2026 && (m === 6 || m === 7 || m === 8)) return "2026 暑假專班 ☀️";
+                if ((y === 2026 && m >= 9) || (y === 2027 && m === 1)) return "115學年度 上學期 (碩一上) 🍂";
+                if (y === 2027 && m >= 2 && m <= 6) return "115學年度 下學期 (碩一下) 🌱";
+                if ((y === 2027 && m >= 9) || (y === 2028 && m === 1)) return "116學年度 上學期 (碩二上) 🍁";
+                if (y === 2028 && m >= 2 && m <= 6) return "116學年度 下學期 (碩二下) 🌸";
+                return "學年轉換/學術研究空檔 🏖️";
+            });
+
+            const isMinMonth = computed(() => currentYear.value === 2026 && currentMonth.value === 6);
+            const isMaxMonth = computed(() => currentYear.value === 2028 && currentMonth.value === 6);
+
+            const monthSelectOptions = computed(() => {
+                const options = [];
+                let runner = new Date(minDate);
+                while (runner <= maxDate) {
+                    const y = runner.getFullYear();
+                    const m = runner.getMonth() + 1;
+                    const val = `${y}-${m.toString().padStart(2, '0')}`;
+                    options.push({ value: val, label: `${y} 年 ${m} 月` });
+                    runner.setMonth(runner.getMonth() + 1);
+                }
+                return options;
+            });
+
+            const daysInMonth = computed(() => {
+                const year = currentYear.value;
+                const month = currentMonth.value;
+                const days = [];
+                const totalDaysCount = new Date(year, month, 0).getDate();
+
+                for (let d = 1; d <= totalDaysCount; d++) {
+                    const dObj = new Date(year, month - 1, d);
+                    const dateStr = `${year}-${month.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}`;
+                    const dayOfWeek = dObj.getDay() === 0 ? 7 : dObj.getDay(); // 1-Mon, 7-Sun
+                    const isWeekend = dayOfWeek === 6 || dayOfWeek === 7;
+                    
+                    // 1. Resolve holiday base state
+                    let holidayName = holidays.value[dateStr] || (isWeekend ? "例假日" : null);
+                    let isHoliday = isWeekend || !!holidays.value[dateStr];
+
+                    // Day Overrides mapping for holidays
+                    if (dayOverrides.value[dateStr]) {
+                        if (dayOverrides.value[dateStr].isHoliday !== undefined) {
+                            isHoliday = dayOverrides.value[dateStr].isHoliday;
+                            holidayName = dayOverrides.value[dateStr].holidayName || (isHoliday ? "停課放假" : null);
+                        }
+                    }
+
+                    // 2. Resolve matching courses
+                    const matchedCourses = [];
+                    coursesList.value.forEach(c => {
+                        const courseStart = new Date(c.start);
+                        const courseEnd = new Date(c.end);
+                        if (dObj >= courseStart && dObj <= courseEnd) {
+                            if (c.days.includes(dayOfWeek)) {
+                                if (dayOfWeek === 6) {
+                                    // Handle biweekly or single Saturday course
+                                    if (c.biweeklySaturdays) {
+                                        if (c.biweeklySaturdays.includes(dateStr)) {
+                                            matchedCourses.push(c);
+                                        }
+                                    } else {
+                                        matchedCourses.push(c);
+                                    }
+                                } else {
+                                    matchedCourses.push(c);
+                                }
+                            }
+                        }
+                    });
+
+                    // 3. Resolve overrides for added/removed courses on this day
+                    let finalCourses = [...matchedCourses];
+                    if (dayOverrides.value[dateStr]) {
+                        const ov = dayOverrides.value[dateStr];
+                        // Force removes
+                        if (ov.forceRemoveCourseIds) {
+                            finalCourses = finalCourses.filter(c => !ov.forceRemoveCourseIds.includes(c.id));
+                        }
+                        // Force adds
+                        if (ov.forceAddCourseIds) {
+                            ov.forceAddCourseIds.forEach(id => {
+                                const cFound = courses.value[id];
+                                if (cFound && !finalCourses.some(fc => fc.id === id)) {
+                                    finalCourses.push(cFound);
+                                }
+                            });
+                        }
+                    }
+
+                    // "見紅就休" - automatically remove standard weekday classes if holiday, except force-added classes
+                    if (isHoliday) {
+                        const forceAdds = dayOverrides.value[dateStr]?.forceAddCourseIds || [];
+                        // Saturday classes like finance can run on weekend if not major national holiday
+                        const isWeekendOnly = isWeekend && !holidays.value[dateStr];
+                        
+                        finalCourses = finalCourses.filter(c => {
+                            if (forceAdds.includes(c.id)) return true;
+                            if (isWeekendOnly && c.id === 'fin_mgmt') return true; // Keep default finance saturday if just a regular weekend
+                            return false; 
+                        });
+                    }
+
+                    // Simulated Today validation
+                    const simY = simulatedDate.value.getFullYear();
+                    const simM = simulatedDate.value.getMonth() + 1;
+                    const simD = simulatedDate.value.getDate();
+                    const isToday = (year === simY && month === simM && d === simD);
+
+                    days.push({
+                        dateStr,
+                        dayNum: d,
+                        year,
+                        month,
+                        dayOfWeek,
+                        isWeekend,
+                        isHoliday,
+                        holidayName,
+                        courses: finalCourses,
+                        isToday
+                    });
+                }
+                return days;
+            });
+
+            const leadingEmptyDays = computed(() => {
+                const firstDay = new Date(currentYear.value, currentMonth.value - 1, 1);
+                return firstDay.getDay();
+            });
+
+            const onSelectDay = (day) => {
+                selectedDay.value = day;
+            };
+
+            const toggleDayHolidayState = () => {
+                if (!selectedDay.value) return;
+                const dStr = selectedDay.value.dateStr;
+                
+                if (!dayOverrides.value[dStr]) {
+                    dayOverrides.value[dStr] = {};
+                }
+
+                const currentVal = selectedDay.value.isHoliday;
+                dayOverrides.value[dStr].isHoliday = !currentVal;
+                
+                if (!currentVal) {
+                    dayOverrides.value[dStr].holidayName = "彈性自訂放假";
+                } else {
+                    dayOverrides.value[dStr].holidayName = null;
+                }
+
+                saveStateToStorage();
+                refreshSelectedDay();
+            };
+
+            const openQuickAddClassToDay = () => {
+                if (!selectedDay.value) return;
+                showQuickAddModal.value = true;
+            };
+
+            const addSpecificDayCourse = (courseId) => {
+                const dStr = selectedDay.value.dateStr;
+                if (!dayOverrides.value[dStr]) {
+                    dayOverrides.value[dStr] = {};
+                }
+                if (!dayOverrides.value[dStr].forceAddCourseIds) {
+                    dayOverrides.value[dStr].forceAddCourseIds = [];
+                }
+                
+                if (!dayOverrides.value[dStr].forceAddCourseIds.includes(courseId)) {
+                    dayOverrides.value[dStr].forceAddCourseIds.push(courseId);
+                }
+                
+                // Ensure it's not marked as force-removed
+                if (dayOverrides.value[dStr].forceRemoveCourseIds) {
+                    dayOverrides.value[dStr].forceRemoveCourseIds = dayOverrides.value[dStr].forceRemoveCourseIds.filter(id => id !== courseId);
+                }
+
+                showQuickAddModal.value = false;
+                saveStateToStorage();
+                refreshSelectedDay();
+            };
+
+            const removeCourseFromSpecificDay = (dStr, courseId) => {
+                if (!dayOverrides.value[dStr]) {
+                    dayOverrides.value[dStr] = {};
+                }
+                if (!dayOverrides.value[dStr].forceRemoveCourseIds) {
+                    dayOverrides.value[dStr].forceRemoveCourseIds = [];
+                }
+                
+                if (!dayOverrides.value[dStr].forceRemoveCourseIds.includes(courseId)) {
+                    dayOverrides.value[dStr].forceRemoveCourseIds.push(courseId);
+                }
+
+                // Remove from forceAdd if any
+                if (dayOverrides.value[dStr].forceAddCourseIds) {
+                    dayOverrides.value[dStr].forceAddCourseIds = dayOverrides.value[dStr].forceAddCourseIds.filter(id => id !== courseId);
+                }
+
+                saveStateToStorage();
+                refreshSelectedDay();
+            };
+
+            const clearDayOverride = (dStr) => {
+                delete dayOverrides.value[dStr];
+                saveStateToStorage();
+                refreshSelectedDay();
+            };
+
+            const refreshSelectedDay = () => {
+                if (selectedDay.value) {
+                    const match = daysInMonth.value.find(day => day.dateStr === selectedDay.value.dateStr);
+                    if (match) selectedDay.value = match;
+                }
+            };
+
+            const openCourseModal = (course = null) => {
+                if (course) {
+                    editingCourseId.value = course.id;
+                    courseForm.value = {
+                        id: course.id,
+                        name: course.name,
+                        emoji: course.emoji,
+                        category: course.category,
+                        credits: course.credits,
+                        start: course.start,
+                        end: course.end,
+                        semesterId: course.semesterId,
+                        days: [...course.days]
+                    };
+                } else {
+                    editingCourseId.value = null;
+                    courseForm.value = {
+                        id: "custom_" + Date.now(),
+                        name: "",
+                        emoji: "🎓",
+                        category: "選修",
+                        credits: 3,
+                        start: "2026-09-01",
+                        end: "2027-01-31",
+                        semesterId: "fall_26",
+                        days: [1]
+                    };
+                }
+                showCourseModal.value = true;
+            };
+
+            const saveCourseForm = () => {
+                const targetId = courseForm.value.id;
+                
+                // Calculate display day string text (e.g. 週一、三)
+                const sortedDays = [...courseForm.value.days].sort();
+                const dayStrings = sortedDays.map(num => getDayOfWeekString(num));
+                const scheduleDayText = "週" + dayStrings.join('、');
+
+                const updatedCourse = {
+                    id: targetId,
+                    name: courseForm.value.name,
+                    emoji: courseForm.value.emoji || "🎓",
+                    category: courseForm.value.category,
+                    credits: courseForm.value.category === '先修' ? null : courseForm.value.credits,
+                    scheduleDayText: scheduleDayText,
+                    days: sortedDays,
+                    start: courseForm.value.start,
+                    end: courseForm.value.end,
+                    semesterId: courseForm.value.semesterId
+                };
+
+                courses.value[targetId] = updatedCourse;
+                showCourseModal.value = false;
+                saveStateToStorage();
+                refreshSelectedDay();
+            };
+
+            const deleteCourse = (id) => {
+                if (confirm(`您確定要完全刪除課程 ${courses.value[id]?.name || ''} 嗎？`)) {
+                    delete courses.value[id];
+                    saveStateToStorage();
+                    refreshSelectedDay();
+                }
+            };
+
+            const formatDateString = (dateObj) => {
+                const y = dateObj.getFullYear();
+                const m = (dateObj.getMonth() + 1).toString().padStart(2, '0');
+                const d = dateObj.getDate().toString().padStart(2, '0');
+                return `${y}/${m}/${d}`;
+            };
+
+            const getDayOfWeekString = (num) => {
+                const mapping = { 1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六", 7: "日" };
+                return mapping[num] || "";
+            };
+
+            const toggleCourseHighlight = (id) => {
+                highlightedCourseId.value = highlightedCourseId.value === id ? null : id;
+            };
+
+            const isCourseHighlighted = (id) => highlightedCourseId.value === id;
+
+            const getCategoryBadgeClass = (cat) => {
+                switch(cat) {
+                    case '必修': return 'bg-amber-800 text-white';
+                    case '選修': return 'bg-beige-300 text-beige-800';
+                    case '必選修': return 'bg-amber-150 text-amber-900 border border-amber-300';
+                    case '先修': return 'bg-indigo-150 text-indigo-900 border border-indigo-200';
+                    default: return 'bg-gray-150 text-gray-800';
+                }
+            };
+
+            const getDayCellClass = (day) => {
+                let cl = '';
+
+                if (highlightedCourseId.value) {
+                    const hasMatch = day.courses.some(c => c.id === highlightedCourseId.value);
+                    if (hasMatch) {
+                        return ' bg-amber-50 border-amber-700 ring-2 ring-amber-750/20 scale-[1.01] ';
+                    } else {
+                        return ' opacity-25 border-beige-200 bg-white ';
+                    }
+                }
+
+                if (day.isToday) {
+                    cl += ' bg-amber-50 border-amber-800 ring-2 ring-amber-800/20 ';
+                } else if (day.isHoliday) {
+                    cl += ' bg-[#FFF1F1] border-rose-200 text-rose-800 ';
+                } else if (day.courses.length > 0) {
+                    cl += ' bg-amber-50/30 border-amber-200 ';
+                } else {
+                    cl += ' bg-white border-beige-200 ';
+                }
+                return cl;
+            };
+
+            const goToNextMonth = () => {
+                if (isMaxMonth.value) return;
+                if (currentMonth.value === 12) {
+                    currentYear.value++;
+                    currentMonth.value = 1;
+                } else {
+                    currentMonth.value++;
+                }
+                syncSelectDropdown();
+            };
+
+            const goToPrevMonth = () => {
+                if (isMinMonth.value) return;
+                if (currentMonth.value === 1) {
+                    currentYear.value--;
+                    currentMonth.value = 12;
+                } else {
+                    currentMonth.value--;
+                }
+                syncSelectDropdown();
+            };
+
+            const onMonthSelectorChange = () => {
+                const p = selectedYearMonth.value.split('-');
+                currentYear.value = parseInt(p[0]);
+                currentMonth.value = parseInt(p[1]);
+            };
+
+            const syncSelectDropdown = () => {
+                selectedYearMonth.value = `${currentYear.value}-${currentMonth.value.toString().padStart(2, '0')}`;
+            };
+
+            const getCoursesForSemesterAndDay = (semId, dayOfWeekNum) => {
+                const s = semestersData.value.find(sem => sem.id === semId);
+                if (!s) return [];
+                return s.courses.filter(c => c.days.includes(dayOfWeekNum));
+            };
+
+            const onSimulateSlider = () => {
+                const d = new Date(parseInt(simulatedTimestamp.value));
+                currentYear.value = d.getFullYear();
+                currentMonth.value = d.getMonth() + 1;
+                syncSelectDropdown();
+
+                const searchStr = `${currentYear.value}-${currentMonth.value.toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`;
+                const found = daysInMonth.value.find(day => day.dateStr === searchStr);
+                if (found) selectedDay.value = found;
+            };
+
+            const updateJSONIO = () => {
+                const pack = {
+                    courses: courses.value,
+                    holidays: holidays.value,
+                    dayOverrides: dayOverrides.value
+                };
+                jsonIOField.value = JSON.stringify(pack, null, 2);
+            };
+
+            const copyJsonToClipboard = () => {
+                document.execCommand('copy');
+                // Use a standard prompt text display
+                alert("已成功複製備份資料到剪貼簿！可以儲存成文字檔備份。");
+            };
+
+            const importJsonData = () => {
+                try {
+                    const parsed = JSON.parse(jsonIOField.value);
+                    if (parsed.courses && parsed.holidays) {
+                        courses.value = parsed.courses;
+                        holidays.value = parsed.holidays;
+                        dayOverrides.value = parsed.dayOverrides || {};
+                        saveStateToStorage();
+                        showImportExportModal.value = false;
+                        alert("匯入成功！即將為您重新載入課表。");
+                        location.reload();
+                    } else {
+                        alert("匯入格式不正確，必須含有 courses 與 holidays 屬性。");
+                    }
+                } catch(e) {
+                    alert("JSON 解析失敗，請確認貼上的文字格式正確。");
+                }
+            };
+
+            const triggerPrint = () => {
+                window.print();
+            };
+
+            watch([currentYear, currentMonth], () => {
+                if (daysInMonth.value.length > 0) {
+                    selectedDay.value = daysInMonth.value[0];
+                }
+            });
+
+            onMounted(() => {
+                initData();
+                if (daysInMonth.value.length > 0) {
+                    selectedDay.value = daysInMonth.value[0];
+                }
+            });
+
+            return {
+                minSimTimestamp,
+                maxSimTimestamp,
+                simulatedTimestamp,
+                simulatedDate,
+                currentYear,
+                currentMonth,
+                highlightedCourseId,
+                selectedDay,
+                calendarViewMode,
+                activeTimetableTab,
+                semestersData,
+                totalCredits,
+                electiveAndCoreCoursesCount,
+                coreCreditsCount,
+                electiveCreditsCount,
+                prerequisiteCount,
+                currentSemesterName,
+                isMinMonth,
+                isMaxMonth,
+                daysInMonth,
+                leadingEmptyDays,
+                monthSelectOptions,
+                selectedYearMonth,
+                showCourseModal,
+                showQuickAddModal,
+                showImportExportModal,
+                courseForm,
+                editingCourseId,
+                jsonIOField,
+                coursesList,
+                dayOverrides,
+                formatDateString,
+                getDayOfWeekString,
+                toggleCourseHighlight,
+                isCourseHighlighted,
+                getCategoryBadgeClass,
+                getDayCellClass,
+                onSelectDay,
+                goToNextMonth,
+                goToPrevMonth,
+                onMonthSelectorChange,
+                getCoursesForSemesterAndDay,
+                onSimulateSlider,
+                triggerPrint,
+                toggleDayHolidayState,
+                openQuickAddClassToDay,
+                addSpecificDayCourse,
+                removeCourseFromSpecificDay,
+                clearDayOverride,
+                openCourseModal,
+                saveCourseForm,
+                deleteCourse,
+                resetToDefaultData,
+                copyJsonToClipboard,
+                importJsonData
+            };
+        }
+    }).mount('#app');
+</script>
+
+</body>
+</html>
